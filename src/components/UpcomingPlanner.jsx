@@ -69,17 +69,6 @@ export default function UpcomingPlanner({
             <RotateCcw size={14} aria-hidden="true" />
             Reset All to Attend
           </button>
-          {/* Quick Logger Buttons */}
-          <button type="button" className="btn btn-success btn-sm" onClick={() => onQuickLog?.('attended')}>
-            +1 Attended
-          </button>
-          <button type="button" className="btn btn-danger btn-sm" onClick={() => onQuickLog?.('missed')}>
-            +1 Missed
-          </button>
-          {/* Re‑sync UMS */}
-          <button type="button" className="btn btn-primary btn-sm" onClick={onResync?.}>
-            Re‑sync UMS
-          </button>
         </div>
       </div>
 
