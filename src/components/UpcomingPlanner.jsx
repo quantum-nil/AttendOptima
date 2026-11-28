@@ -6,6 +6,7 @@ import {
   simulateByDayPlan,
   calcPercentage,
 } from '../utils/attendanceMath';
+import { findBestSkipDays } from '../utils/attendanceAgent';
 
 const NEXT_STATUS = {
   attend: 'skip',
@@ -25,6 +26,7 @@ export default function UpcomingPlanner({
   dayStatusMap,
   onToggleDay,
   onResetDays,
+  onApplySkips,
   targetPct = 75,
 }) {
   const simulation = useMemo(
