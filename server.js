@@ -1,8 +1,14 @@
 import express from 'express';
 import * as cheerio from 'cheerio';
+import path from 'path';
+import fs from 'fs';
+import { fileURLToPath } from 'url';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
 
 const app = express();
-const PORT = 3001;
+const PORT = process.env.PORT || 3001;
 const BASE_URL = 'https://adamasknowledgecity.ac.in';
 
 app.use(express.json());
@@ -307,6 +313,15 @@ app.post('/api/adamas/login', async (req, res) => {
     });
   }
 });
+
+const distDir = path.join(__dirname, 'dist');
+if (fs.existsSync(path.join(distDir, 'index.html'))) {
+  app.use(express.static(distDir));
+  app.get('*', (req, res, next) => {
+    if (req.path.startsWith('/api')) return next();
+    return res.sendFile(path.join(distDir, 'index.html'));
+  });
+}
 
 app.listen(PORT, () => {
   console.log(`Adamas UMS proxy listening on http://localhost:${PORT}`);
