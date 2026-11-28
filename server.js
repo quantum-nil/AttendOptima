@@ -317,8 +317,8 @@ app.post('/api/adamas/login', async (req, res) => {
 const distDir = path.join(__dirname, 'dist');
 if (fs.existsSync(path.join(distDir, 'index.html'))) {
   app.use(express.static(distDir));
-  app.get('*', (req, res, next) => {
-    if (req.path.startsWith('/api')) return next();
+  app.use((req, res, next) => {
+    if (req.method !== 'GET' || req.path.startsWith('/api')) return next();
     return res.sendFile(path.join(distDir, 'index.html'));
   });
 }
