@@ -186,6 +186,60 @@ function parseAttendanceTables(html) {
   });
 
   return subjects;
+
+/**
+ * Parse weekly timetable from Adamas UMS class routine page.
+ * Returns a map of subject code (lowercase) to weeklySchedule object.
+ */
+function parseTimetable(html) {
+  const $ = cheerio.load(html);
+  const scheduleMap = {};
+  const days = ['mon','tue','wed','thu','fri','sat','sun'];
+
+  $('table').each((_, tableEl) => {
+    const $table = $(tableEl);
+    const rows = $table.find('tr').toArray();
+    if (rows.length < 2) return;
+
+    // Header detection
+    const headerCells = $(rows[0])
+      .find('th, td')
+      .toArray()
+      .map((cell) => cleanText($(cell).text()).toLowerCase());
+
+    const codeCol = headerCells.findIndex((h) => /code|sub.*id|course.*id/.test(h));
+    if (codeCol === -1) return;
+
+    const dayCols = {};
+    days.forEach((day) => {
+      const idx = headerCells.findIndex((h) => h.includes(day));
+      if (idx >= 0) dayCols[day] = idx;
+    });
+    if (Object.keys(dayCols).length === 0) return;
+
+    for (let r = 1; r < rows.length; r++) {
+      const cells = $(rows[r])
+        .find('td, th')
+        .toArray()
+        .map((c) => cleanText($(c).text()));
+      const rawCode = cells[codeCol];
+      if (!rawCode) continue;
+      const key = rawCode.toLowerCase();
+      if (!scheduleMap[key]) {
+        scheduleMap[key] = { Mon: 0, Tue: 0, Wed: 0, Thu: 0, Fri: 0, Sat: 0, Sun: 0 };
+      }
+      Object.entries(dayCols).forEach(([day, idx]) => {
+        const num = parseIntStrict(cells[idx]);
+        if (num !== null) {
+          const cap = day.charAt(0).toUpperCase() + day.slice(1);
+          scheduleMap[key][cap] = num;
+        }
+      });
+    }
+  });
+  return scheduleMap;
+}
+
 }
 
 function extractStudentName(html, fallbackRegNo) {
