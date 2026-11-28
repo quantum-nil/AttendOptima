@@ -22,6 +22,9 @@ An interactive web application that connects to the **Adamas University Student 
   - Click any upcoming date tile to cycle between **Attend → Skip Day → Holiday** and immediately see the projected impact across all subjects.
 - **Subject & Weekly Timetable Editor:**
   - Add, edit, or remove subjects, adjust `attended / conducted` counts, and set your Mon–Sat weekly class schedule. Changes are saved locally in `localStorage` per registration number.
+- **Dual Theme (Dark Glassmorphism + Crisp Light SaaS) & Responsive Split-Pane:**
+  - Toggle between **Dark Glassmorphism** (`#131B2B`, `#2F4A63`, `#5B91A3`, `#CFEAE0`) and **Crisp Light SaaS** (`#CB7087`, `#EDBECA`, `#FFD6DC`, `#FFF1E4`) with theme preference saved in `localStorage`.
+  - Features a **3-Step Onboarding Banner** on the sign-in screen, a **desktop split-pane** layout (subjects on the left, sticky leave simulator on the right), and a **mobile-friendly** single-column layout.
 
 ---
 
@@ -100,9 +103,10 @@ attendance-assistant/
     ├── main.jsx                      # React root mount
     ├── App.jsx                       # Dashboard, KPI summary & subject grid
     ├── components/
-    │   ├── LoginPortal.jsx           # Student sign-in form & demo trigger
+    │   ├── LoginPortal.jsx           # Student sign-in form, 3-step onboarding & demo trigger
     │   ├── PossibilityModal.jsx      # All possibilities table, filters & slider
     │   ├── SubjectEditorModal.jsx    # Add/edit subject & Mon-Sat schedule
+    │   ├── ThemeToggle.jsx           # Dark Glassmorphism / Crisp Light SaaS toggle
     │   └── UpcomingPlanner.jsx       # Day-by-day leave & holiday simulator
     ├── data/
     │   └── sampleProfiles.js         # Sample demo profile & localStorage persistence

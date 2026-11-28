@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   LogOut,
   Plus,
@@ -15,6 +15,7 @@ import LoginPortal from './components/LoginPortal';
 import PossibilityModal from './components/PossibilityModal';
 import SubjectEditorModal from './components/SubjectEditorModal';
 import UpcomingPlanner from './components/UpcomingPlanner';
+import ThemeToggle from './components/ThemeToggle';
 import {
   loadStudentProfile,
   saveStudentProfile,
@@ -29,6 +30,13 @@ import {
 } from './utils/attendanceMath';
 
 export default function App() {
+  const [theme, setTheme] = useState(() => {
+    try {
+      return localStorage.getItem('attendoptima_theme') || 'dark';
+    } catch {
+      return 'dark';
+    }
+  });
   const [profile, setProfile] = useState(null);
   const [forecastDays, setForecastDays] = useState(14);
   const [targetPct, setTargetPct] = useState(75);
@@ -36,6 +44,17 @@ export default function App() {
 
   const [possibilitySubject, setPossibilitySubject] = useState(null);
   const [editorState, setEditorState] = useState({ open: false, subject: null });
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    try {
+      localStorage.setItem('attendoptima_theme', theme);
+    } catch {
+      // ignore
+    }
+  }, [theme]);
+
+  const toggleTheme = () => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
 
   const dates = useMemo(() => getUpcomingDates({ days: forecastDays }), [forecastDays]);
 
@@ -171,7 +190,7 @@ export default function App() {
   };
 
   if (!profile) {
-    return <LoginPortal onLogin={handleLogin} />;
+    return <LoginPortal onLogin={handleLogin} theme={theme} onToggleTheme={toggleTheme} />;
   }
 
   return (
@@ -197,20 +216,21 @@ export default function App() {
             {profile.isLive && <span className="badge badge-safe">Live Adamas UMS</span>}
             <span className="reg-badge">
               <span>{profile.studentName}</span>
-              <span className="mono" style={{ color: 'var(--primary)' }}>
+              <span className="mono" style={{ color: 'var(--accent-1)' }}>
                 {profile.regNo}
               </span>
             </span>
+            <ThemeToggle theme={theme} onToggle={toggleTheme} />
             <button
               type="button"
-              className="btn btn-secondary btn-sm"
+              className="btn btn-glass btn-sm"
               onClick={handleResetProfile}
               title="Reset subjects to default sample data"
             >
               <RotateCcw size={14} aria-hidden="true" />
               Reset Data
             </button>
-            <button type="button" className="btn btn-ghost btn-sm" onClick={handleLogout}>
+            <button type="button" className="btn btn-glass btn-sm" onClick={handleLogout}>
               <LogOut size={15} aria-hidden="true" />
               Sign Out
             </button>
@@ -343,166 +363,182 @@ export default function App() {
           </div>
         </section>
 
-        {/* Subject Cards */}
-        <section aria-labelledby="subjects-heading">
-          <div className="section-header" style={{ marginBottom: '0.85rem' }}>
-            <h2 id="subjects-heading">
-              Subjects Listed on {profile.regNo} ({profile.subjects.length})
-            </h2>
-            <span style={{ fontSize: '0.84rem', color: 'var(--text-muted)' }}>
-              Click &ldquo;All Possibilities&rdquo; on any subject to explore every outcome
-            </span>
-          </div>
+        {/* Desktop Split-Pane: Subjects (Left) + Live Day-by-Day Simulator (Right) */}
+        <div className="dashboard-split">
+          {/* Subject Cards */}
+          <section aria-labelledby="subjects-heading">
+            <div className="section-header" style={{ marginBottom: '0.85rem' }}>
+              <h2 id="subjects-heading">
+                Subjects Listed on {profile.regNo} ({profile.subjects.length})
+              </h2>
+              <span style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>
+                Click &ldquo;All Possibilities&rdquo; to explore every outcome
+              </span>
+            </div>
 
-          <div className="subjects-grid">
-            {subjectAnalyses.map(({ subject, upcomingCount, analysis }) => {
-              const barColor = analysis.isCurrentlySafe
-                ? analysis.currentPct < targetPct + 2
-                  ? 'var(--amber)'
-                  : 'var(--emerald)'
-                : 'var(--rose)';
+            <div className="subjects-grid">
+              {subjectAnalyses.map(({ subject, upcomingCount, analysis }) => {
+                const barColor = analysis.isCurrentlySafe
+                  ? analysis.currentPct < targetPct + 2
+                    ? 'var(--amber)'
+                    : 'var(--emerald)'
+                  : 'var(--rose)';
 
-              return (
-                <article key={subject.id} className="subject-card">
-                  <div className="subject-head">
-                    <div>
-                      <div className="subject-code mono">{subject.code}</div>
-                      <h3 className="subject-name">{subject.name}</h3>
-                      <div className="subject-faculty">{subject.faculty}</div>
-                    </div>
-                    <div>
-                      <div className="pct-big mono" style={{ color: barColor }}>
-                        {analysis.currentPct.toFixed(2)}%
+                return (
+                  <article key={subject.id} className="subject-card">
+                    <div className="subject-head">
+                      <div>
+                        <div className="subject-code mono">{subject.code}</div>
+                        <h3 className="subject-name">{subject.name}</h3>
+                        <div className="subject-faculty">{subject.faculty}</div>
                       </div>
-                      <div
-                        className="mono"
-                        style={{ fontSize: '0.8rem', color: 'var(--text-muted)', textAlign: 'right' }}
-                      >
-                        {subject.attended} / {subject.conducted}
+                      <div>
+                        <div className="pct-big mono" style={{ color: barColor }}>
+                          {analysis.currentPct.toFixed(2)}%
+                        </div>
+                        <div
+                          className="mono"
+                          style={{
+                            fontSize: '0.8rem',
+                            color: 'var(--text-muted)',
+                            textAlign: 'right',
+                          }}
+                        >
+                          {subject.attended} / {subject.conducted}
+                        </div>
                       </div>
                     </div>
-                  </div>
 
-                  {/* Progress Bar with 75% Marker */}
-                  <div style={{ paddingTop: '0.75rem' }}>
-                    <div className="progress-track" aria-hidden="true">
-                      <div
-                        className="progress-fill"
-                        style={{
-                          width: `${Math.min(100, analysis.currentPct)}%`,
-                          background: barColor,
-                        }}
-                      />
-                      <div
-                        className="progress-marker"
-                        style={{ left: `${targetPct}%` }}
-                        data-label={`${targetPct}%`}
-                      />
-                    </div>
-                  </div>
-
-                  {/* Current Status Pills */}
-                  <div style={{ display: 'flex', gap: '0.45rem', flexWrap: 'wrap' }}>
-                    {analysis.isCurrentlySafe ? (
-                      <span className="badge badge-safe">
-                        <CheckCircle2 size={13} />
-                        Safe Now · Can bunk {analysis.safeBunksNow} class(es)
-                      </span>
-                    ) : (
-                      <span className="badge badge-danger">
-                        <AlertTriangle size={13} />
-                        Shortage · Need {analysis.classesNeededNow} consecutive class(es)
-                      </span>
-                    )}
-                    <span className="badge badge-primary mono">
-                      +{upcomingCount} upcoming ({forecastDays}d)
-                    </span>
-                  </div>
-
-                  {/* Default Optimum Box */}
-                  {analysis.optimum && (
-                    <div
-                      className={`optimum-box ${
-                        analysis.canMaintainTarget ? 'is-safe' : 'is-recovery'
-                      }`}
-                    >
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', fontWeight: 700 }}>
-                        <TrendingUp size={15} aria-hidden="true" />
-                        <span>
-                          {analysis.canMaintainTarget
-                            ? `Optimum (${targetPct}% Strict):`
-                            : 'Recovery Optimum:'}
-                        </span>
+                    {/* Progress Bar with 75% Marker */}
+                    <div style={{ paddingTop: '0.75rem' }}>
+                      <div className="progress-track" aria-hidden="true">
+                        <div
+                          className="progress-fill"
+                          style={{
+                            width: `${Math.min(100, analysis.currentPct)}%`,
+                            background: barColor,
+                          }}
+                        />
+                        <div
+                          className="progress-marker"
+                          style={{ left: `${targetPct}%` }}
+                          data-label={`${targetPct}%`}
+                        />
                       </div>
-                      {upcomingCount === 0 ? (
-                        <span>No classes scheduled in this {forecastDays}-day window.</span>
-                      ) : analysis.canMaintainTarget ? (
-                        <span>
-                          Attend{' '}
-                          <strong className="mono">
-                            {analysis.optimum.attendCount}/{upcomingCount}
-                          </strong>{' '}
-                          (skip <strong className="mono">{analysis.optimum.skipCount}</strong>) →{' '}
-                          <strong className="mono">{analysis.optimum.projPct.toFixed(2)}%</strong>
+                    </div>
+
+                    {/* Current Status Pills */}
+                    <div style={{ display: 'flex', gap: '0.45rem', flexWrap: 'wrap' }}>
+                      {analysis.isCurrentlySafe ? (
+                        <span className="badge badge-safe">
+                          <CheckCircle2 size={13} />
+                          Safe Now · Can bunk {analysis.safeBunksNow}
                         </span>
                       ) : (
-                        <span>
-                          Attend all{' '}
-                          <strong className="mono">
-                            {upcomingCount}/{upcomingCount}
-                          </strong>{' '}
-                          → <strong className="mono">{analysis.optimum.projPct.toFixed(2)}%</strong>{' '}
-                          ({analysis.remainingAfterOptimum} more needed after)
+                        <span className="badge badge-danger">
+                          <AlertTriangle size={13} />
+                          Shortage · Need {analysis.classesNeededNow}
                         </span>
                       )}
+                      <span className="badge badge-primary mono">
+                        +{upcomingCount} upcoming ({forecastDays}d)
+                      </span>
                     </div>
-                  )}
 
-                  <div className="subject-actions">
-                    <button
-                      type="button"
-                      className="btn btn-primary btn-sm"
-                      onClick={() => setPossibilitySubject({ subject, upcomingCount })}
-                    >
-                      <SlidersHorizontal size={14} aria-hidden="true" />
-                      All Possibilities
-                    </button>
+                    {/* Default Optimum Box */}
+                    {analysis.optimum && (
+                      <div
+                        className={`optimum-box ${
+                          analysis.canMaintainTarget ? 'is-safe' : 'is-recovery'
+                        }`}
+                      >
+                        <div
+                          style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: '0.4rem',
+                            fontWeight: 700,
+                          }}
+                        >
+                          <TrendingUp size={15} aria-hidden="true" />
+                          <span>
+                            {analysis.canMaintainTarget
+                              ? `Optimum (${targetPct}% Strict):`
+                              : 'Recovery Optimum:'}
+                          </span>
+                        </div>
+                        {upcomingCount === 0 ? (
+                          <span>No classes scheduled in this {forecastDays}-day window.</span>
+                        ) : analysis.canMaintainTarget ? (
+                          <span>
+                            Attend{' '}
+                            <strong className="mono">
+                              {analysis.optimum.attendCount}/{upcomingCount}
+                            </strong>{' '}
+                            (skip <strong className="mono">{analysis.optimum.skipCount}</strong>) →{' '}
+                            <strong className="mono">{analysis.optimum.projPct.toFixed(2)}%</strong>
+                          </span>
+                        ) : (
+                          <span>
+                            Attend all{' '}
+                            <strong className="mono">
+                              {upcomingCount}/{upcomingCount}
+                            </strong>{' '}
+                            → <strong className="mono">{analysis.optimum.projPct.toFixed(2)}%</strong>{' '}
+                            ({analysis.remainingAfterOptimum} more needed after)
+                          </span>
+                        )}
+                      </div>
+                    )}
 
-                    <div style={{ display: 'flex', gap: '0.25rem' }}>
+                    <div className="subject-actions">
                       <button
                         type="button"
-                        className="btn btn-ghost btn-sm"
-                        onClick={() => setEditorState({ open: true, subject })}
-                        aria-label={`Edit ${subject.name}`}
+                        className="btn btn-primary btn-sm"
+                        onClick={() => setPossibilitySubject({ subject, upcomingCount })}
                       >
-                        <Pencil size={14} />
-                        Edit
+                        <SlidersHorizontal size={14} aria-hidden="true" />
+                        All Possibilities
                       </button>
-                      <button
-                        type="button"
-                        className="btn btn-danger-ghost btn-sm"
-                        onClick={() => handleDeleteSubject(subject.id)}
-                        aria-label={`Delete ${subject.name}`}
-                      >
-                        <Trash2 size={14} />
-                      </button>
+
+                      <div style={{ display: 'flex', gap: '0.35rem' }}>
+                        <button
+                          type="button"
+                          className="btn btn-glass btn-sm"
+                          onClick={() => setEditorState({ open: true, subject })}
+                          aria-label={`Edit ${subject.name}`}
+                        >
+                          <Pencil size={14} />
+                          Edit
+                        </button>
+                        <button
+                          type="button"
+                          className="btn btn-danger-ghost btn-sm"
+                          onClick={() => handleDeleteSubject(subject.id)}
+                          aria-label={`Delete ${subject.name}`}
+                        >
+                          <Trash2 size={14} />
+                        </button>
+                      </div>
                     </div>
-                  </div>
-                </article>
-              );
-            })}
+                  </article>
+                );
+              })}
+            </div>
+          </section>
+
+          {/* Interactive Day-by-Day Leave Planner (Sticky Split Pane on Desktop) */}
+          <div className="split-sticky">
+            <UpcomingPlanner
+              subjects={profile.subjects}
+              dates={dates}
+              dayStatusMap={dayStatusMap}
+              onToggleDay={handleToggleDay}
+              onResetDays={handleResetDays}
+              targetPct={targetPct}
+            />
           </div>
-        </section>
-
-        {/* Interactive Day-by-Day Leave Planner */}
-        <UpcomingPlanner
-          subjects={profile.subjects}
-          dates={dates}
-          dayStatusMap={dayStatusMap}
-          onToggleDay={handleToggleDay}
-          onResetDays={handleResetDays}
-          targetPct={targetPct}
-        />
+        </div>
       </main>
 
       {/* Modals */}

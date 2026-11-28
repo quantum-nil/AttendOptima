@@ -9,8 +9,9 @@ import {
   Calculator,
 } from 'lucide-react';
 import { SAMPLE_CREDENTIALS } from '../data/sampleProfiles';
+import ThemeToggle from './ThemeToggle';
 
-export default function LoginPortal({ onLogin }) {
+export default function LoginPortal({ onLogin, theme, onToggleTheme }) {
   const [regNo, setRegNo] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -91,6 +92,62 @@ export default function LoginPortal({ onLogin }) {
 
   return (
     <main className="login-shell">
+      <header className="login-topbar">
+        <div className="brand-mark">
+          <div className="brand-icon" aria-hidden="true">
+            75%
+          </div>
+          <div>
+            <div style={{ fontWeight: 800, fontSize: '1.05rem', lineHeight: 1.2 }}>
+              AttendOptima
+            </div>
+            <div style={{ fontSize: '0.76rem', color: 'var(--text-muted)' }}>
+              Attendance Monitoring &amp; Possibility Assistant
+            </div>
+          </div>
+        </div>
+        <ThemeToggle theme={theme} onToggle={onToggleTheme} />
+      </header>
+
+      {/* 3-Step Onboarding Banner */}
+      <section className="onboarding-banner" aria-label="How AttendOptima works">
+        <div className="onboarding-steps">
+          <div className="onboarding-step">
+            <span className="step-num" aria-hidden="true">
+              1
+            </span>
+            <div>
+              <div className="step-title">Sign In with UMS</div>
+              <div className="step-desc">
+                Enter your full registration number &amp; password to fetch your live subjects.
+              </div>
+            </div>
+          </div>
+          <div className="onboarding-step">
+            <span className="step-num" aria-hidden="true">
+              2
+            </span>
+            <div>
+              <div className="step-title">Check Optimum 75%</div>
+              <div className="step-desc">
+                See exact minimum classes to attend &amp; maximum safe skips per subject.
+              </div>
+            </div>
+          </div>
+          <div className="onboarding-step">
+            <span className="step-num" aria-hidden="true">
+              3
+            </span>
+            <div>
+              <div className="step-title">Simulate Upcoming Days</div>
+              <div className="step-desc">
+                Toggle upcoming dates as Skip or Holiday &amp; explore all possibilities.
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
       <div className="login-grid">
         <section className="login-hero">
           <span className="brand-pill">
@@ -245,7 +302,7 @@ export default function LoginPortal({ onLogin }) {
               <code className="mono">adamasknowledgecity.ac.in/student/login</code> to fetch your
               live subjects and attendance. Your password is never stored.
             </span>
-            <button type="button" className="btn btn-secondary btn-sm" onClick={loadSampleDemo}>
+            <button type="button" className="btn btn-glass btn-sm" onClick={loadSampleDemo}>
               <Sparkles size={15} aria-hidden="true" />
               Or Try Sample Demo ({SAMPLE_CREDENTIALS.regNo})
             </button>
