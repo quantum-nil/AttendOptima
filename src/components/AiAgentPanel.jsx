@@ -8,7 +8,19 @@ import {
   CheckCircle2,
   ShieldAlert,
 } from 'lucide-react';
-import { generateProactiveAlerts, answerAgentQuery } from '../utils/attendanceAgent';
+import {
+  generateProactiveAlerts,
+  findBestSkipDays,
+  answerAgentQuery,
+} from '../utils/attendanceAgent';
+import {
+  calcPercentage,
+  calcSafeBunksNow,
+  calcClassesNeededNow,
+  countUpcomingClasses,
+  analyzeSubjectPossibilities,
+  toISODate,
+} from '../utils/attendanceMath';
 
 const QUICK_PROMPTS = [
   'Which days can I skip safely?',
@@ -28,6 +40,8 @@ export default function AiAgentPanel({
 }) {
   const [isOpen, setIsOpen] = useState(false);
   const [input, setInput] = useState('');
+  const [llmEnabled, setLlmEnabled] = useState(false);
+  const [sending, setSending] = useState(false);
   const [messages, setMessages] = useState([
     {
       id: 'welcome',
@@ -39,6 +53,19 @@ export default function AiAgentPanel({
 
   const scrollRef = useRef(null);
   const inputRef = useRef(null);
+
+  useEffect(() => {
+    fetch('/api/assistant/status')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d && typeof d.llmEnabled === 'boolean') {
+          setLlmEnabled(d.llmEnabled);
+        }
+      })
+      .catch(() => {
+        // stay in built-in deterministic mode
+      });
+  }, []);
 
   const alerts = useMemo(
     () => generateProactiveAlerts(subjects, dates, dayStatusMap, targetPct),
@@ -81,25 +108,86 @@ export default function AiAgentPanel({
 
   const sendMessage = async (textToSend) => {
     const trimmed = textToSend.trim();
-    if (!trimmed) return;
+    if (!trimmed || sending) return;
 
     const userMsg = { id: `u-${Date.now()}`, role: 'user', text: trimmed };
-    setMessages((prev) => [...prev, userMsg]);
+    const nextHistory = [...messages, userMsg];
+    setMessages(nextHistory);
     setInput('');
 
-    // Compute exact deterministic reply grounded in attendanceMath.js
-    const reply = answerAgentQuery(trimmed, {
+    // Always compute exact deterministic reply & simulator actions first
+    const localReply = answerAgentQuery(trimmed, {
       subjects,
       dates,
       dayStatusMap,
       targetPct,
     });
 
+    let finalText = localReply.text;
+
+    if (llmEnabled) {
+      setSending(true);
+      try {
+        const holidaySet = new Set(
+          Object.entries(dayStatusMap)
+            .filter(([, st]) => st === 'holiday')
+            .map(([iso]) => iso)
+        );
+        const bestSkips = findBestSkipDays(subjects, dates, holidaySet, targetPct);
+        const attendanceContext = {
+          targetPct,
+          forecastDays: dates.length,
+          bestSafeSkipDates: bestSkips.skipDates.map(toISODate),
+          alerts: alerts.map((a) => ({ severity: a.severity, title: a.title, detail: a.detail })),
+          subjects: subjects.map((s) => {
+            const { total: upcoming } = countUpcomingClasses(s, dates, holidaySet);
+            const analysis = analyzeSubjectPossibilities(s, upcoming, targetPct);
+            return {
+              code: s.code,
+              name: s.name,
+              attended: s.attended,
+              conducted: s.conducted,
+              currentPct: Number(calcPercentage(s.attended, s.conducted).toFixed(2)),
+              safeBunksNow: calcSafeBunksNow(s.attended, s.conducted, targetPct),
+              classesNeededNow: calcClassesNeededNow(s.attended, s.conducted, targetPct),
+              upcomingInWindow: upcoming,
+              optimum: analysis.optimum
+                ? {
+                    attendCount: analysis.optimum.attendCount,
+                    skipCount: analysis.optimum.skipCount,
+                    projPct: Number(analysis.optimum.projPct.toFixed(2)),
+                    canMaintainTarget: analysis.canMaintainTarget,
+                  }
+                : null,
+            };
+          }),
+        };
+
+        const resp = await fetch('/api/assistant/chat', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            message: trimmed,
+            history: messages.map((m) => ({ role: m.role, text: m.text })),
+            attendanceContext,
+          }),
+        });
+        const data = await resp.json();
+        if (data?.ok && data.text) {
+          finalText = data.text;
+        }
+      } catch {
+        // seamless fallback to localReply.text
+      } finally {
+        setSending(false);
+      }
+    }
+
     const agentMsg = {
       id: `a-${Date.now() + 1}`,
       role: 'agent',
-      text: reply.text,
-      actions: reply.actions || [],
+      text: finalText,
+      actions: localReply.actions || [],
     };
     setMessages((prev) => [...prev, agentMsg]);
   };
@@ -143,7 +231,8 @@ export default function AiAgentPanel({
               <div>
                 <div style={{ fontWeight: 700, fontSize: '0.95rem' }}>AttendOptima AI</div>
                 <div style={{ fontSize: '0.73rem', color: 'var(--text-muted)' }}>
-                  Live Monitor · {subjects.length} Subjects · {targetPct}% Target
+                  {llmEnabled ? 'Gemini AI + Math Engine' : 'Built-In Smart Agent'} ·{' '}
+                  {subjects.length} Subjects · {targetPct}%
                 </div>
               </div>
             </div>
@@ -230,6 +319,13 @@ export default function AiAgentPanel({
                 </div>
               </div>
             ))}
+            {sending && (
+              <div className="agent-msg agent-msg-agent">
+                <div className="agent-bubble" style={{ color: 'var(--text-muted)' }}>
+                  Thinking…
+                </div>
+              </div>
+            )}
           </div>
 
           {/* Quick Prompt Chips */}
@@ -240,6 +336,7 @@ export default function AiAgentPanel({
                 type="button"
                 className="agent-chip"
                 onClick={() => sendMessage(prompt)}
+                disabled={sending}
               >
                 {prompt}
               </button>
@@ -258,7 +355,13 @@ export default function AiAgentPanel({
               placeholder="Ask about leaves, 75% recovery, or a subject…"
               aria-label="Message AttendOptima AI"
             />
-            <button type="submit" className="btn btn-primary" style={{ minHeight: 40, paddingInline: '0.85rem' }} aria-label="Send">
+            <button
+              type="submit"
+              className="btn btn-primary"
+              style={{ minHeight: 40, paddingInline: '0.85rem' }}
+              aria-label="Send"
+              disabled={sending}
+            >
               <Send size={16} />
             </button>
           </form>

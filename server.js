@@ -207,6 +207,82 @@ app.get('/api/health', (_req, res) => {
   res.json({ ok: true, portal: BASE_URL });
 });
 
+app.get('/api/assistant/status', (_req, res) => {
+  res.json({
+    ok: true,
+    llmEnabled: Boolean(process.env.GEMINI_API_KEY),
+  });
+});
+
+app.post('/api/assistant/chat', async (req, res) => {
+  const apiKey = process.env.GEMINI_API_KEY;
+  if (!apiKey) {
+    return res.json({
+      ok: false,
+      fallback: true,
+      reason: 'GEMINI_API_KEY is not configured.',
+    });
+  }
+
+  const { message, history = [], attendanceContext = {} } = req.body || {};
+  if (!message || typeof message !== 'string') {
+    return res.status(400).json({ ok: false, error: 'Message is required.' });
+  }
+
+  const systemText = [
+    'You are AttendOptima AI, an academic attendance monitoring and 75% optimum planning assistant.',
+    'Always base every number, percentage, class count, and skip recommendation strictly on the JSON attendanceContext provided below. Never invent or guess attendance figures.',
+    'Be concise, practical, and highlight key numbers in **bold**.',
+    `Live Attendance Context:\n${JSON.stringify(attendanceContext)}`,
+  ].join('\n\n');
+
+  const contents = [
+    ...history.slice(-6).map((h) => ({
+      role: h.role === 'user' ? 'user' : 'model',
+      parts: [{ text: String(h.text || '') }],
+    })),
+    { role: 'user', parts: [{ text: message }] },
+  ];
+
+  try {
+    const resp = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(
+        apiKey
+      )}`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: systemText }] },
+          contents,
+          generationConfig: {
+            temperature: 0.3,
+            maxOutputTokens: 450,
+          },
+        }),
+      }
+    );
+
+    const data = await resp.json();
+    const replyText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+    if (!resp.ok || !replyText) {
+      return res.json({
+        ok: false,
+        fallback: true,
+        reason: data?.error?.message || 'Empty Gemini response.',
+      });
+    }
+
+    return res.json({ ok: true, text: replyText.trim(), mode: 'gemini' });
+  } catch (err) {
+    return res.json({
+      ok: false,
+      fallback: true,
+      reason: err.message,
+    });
+  }
+});
+
 app.post('/api/adamas/login', async (req, res) => {
   const { regNo, password } = req.body || {};
   if (!regNo || !password) {
