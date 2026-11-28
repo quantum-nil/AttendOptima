@@ -16,6 +16,7 @@ import PossibilityModal from './components/PossibilityModal';
 import SubjectEditorModal from './components/SubjectEditorModal';
 import UpcomingPlanner from './components/UpcomingPlanner';
 import ThemeToggle from './components/ThemeToggle';
+import AiAgentPanel from './components/AiAgentPanel';
 import {
   loadStudentProfile,
   saveStudentProfile,
@@ -182,11 +183,24 @@ export default function App() {
   };
 
   const handleResetDays = () => {
-    const clean = {};
-    dates.forEach((d) => {
-      clean[toISODate(d)] = 'attend';
-    });
     setDayStatusMap({});
+  };
+
+  const handleApplySkipsFromAgent = (skipIsos) => {
+    setDayStatusMap((prev) => {
+      const next = {};
+      dates.forEach((d) => {
+        const iso = toISODate(d);
+        if (prev[iso] === 'holiday') {
+          next[iso] = 'holiday';
+        } else if (skipIsos.includes(iso)) {
+          next[iso] = 'skip';
+        } else {
+          next[iso] = 'attend';
+        }
+      });
+      return next;
+    });
   };
 
   if (!profile) {
@@ -555,6 +569,18 @@ export default function App() {
         isOpen={editorState.open}
         onClose={() => setEditorState({ open: false, subject: null })}
         onSave={handleSaveSubject}
+      />
+
+      <AiAgentPanel
+        subjects={profile.subjects}
+        dates={dates}
+        dayStatusMap={dayStatusMap}
+        targetPct={targetPct}
+        onApplySkips={handleApplySkipsFromAgent}
+        onResetDays={handleResetDays}
+        onOpenPossibilities={(subject, upcomingCount) =>
+          setPossibilitySubject({ subject, upcomingCount })
+        }
       />
     </div>
   );

@@ -1148,3 +1148,188 @@ dialog.modal::backdrop {
   color: var(--text);
   text-align: center;
 }
+
+/* =========================================================
+   AI ATTENDANCE AGENT DRAWER & FLOATING BUTTON
+   ========================================================= */
+.agent-fab {
+  position: fixed;
+  right: 1.35rem;
+  bottom: 1.35rem;
+  z-index: 40;
+  border-radius: 999px;
+  padding: 0.65rem 1.15rem;
+  min-height: 46px;
+}
+
+.agent-fab-badge {
+  display: inline-grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--rose);
+  color: #ffffff;
+  font-size: 0.72rem;
+  font-weight: 800;
+}
+
+.agent-drawer {
+  position: fixed;
+  right: 1.35rem;
+  bottom: 4.85rem;
+  z-index: 45;
+  width: min(420px, calc(100vw - 1.5rem));
+  height: min(640px, calc(100vh - 6.5rem));
+  border-radius: var(--radius-lg);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--surface-strong);
+  border: 1px solid var(--border-strong);
+  box-shadow: var(--shadow-lg);
+}
+
+@media (max-width: 540px) {
+  .agent-drawer {
+    right: 0.75rem;
+    left: 0.75rem;
+    width: auto;
+    bottom: 4.75rem;
+    height: min(74vh, 580px);
+  }
+}
+
+.agent-header {
+  padding: 0.9rem 1.1rem;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.agent-alerts {
+  padding: 0.65rem 0.95rem;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface-muted);
+  max-height: 155px;
+  overflow-y: auto;
+}
+
+.agent-alerts-title {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.73rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+  margin-bottom: 0.45rem;
+}
+
+.agent-alerts-list {
+  display: grid;
+  gap: 0.45rem;
+}
+
+.agent-alert-item {
+  padding: 0.5rem 0.65rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+}
+
+.agent-alert-item.severity-danger {
+  background: var(--rose-soft);
+  border-color: var(--rose-border);
+  color: var(--rose-text);
+}
+
+.agent-alert-item.severity-warn {
+  background: var(--amber-soft);
+  border-color: var(--amber-border);
+  color: var(--amber-text);
+}
+
+.agent-alert-item.severity-safe {
+  background: var(--emerald-soft);
+  border-color: var(--emerald-border);
+  color: var(--emerald-text);
+}
+
+.agent-messages {
+  flex: 1;
+  overflow-y: auto;
+  padding: 0.9rem 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.agent-msg {
+  display: flex;
+}
+
+.agent-msg-user {
+  justify-content: flex-end;
+}
+
+.agent-msg-agent {
+  justify-content: flex-start;
+}
+
+.agent-bubble {
+  max-width: 88%;
+  padding: 0.65rem 0.85rem;
+  border-radius: 12px;
+  font-size: 0.84rem;
+  line-height: 1.45;
+}
+
+.agent-msg-user .agent-bubble {
+  background: var(--primary);
+  color: #ffffff;
+  border-bottom-right-radius: 4px;
+}
+
+.agent-msg-agent .agent-bubble {
+  background: var(--surface-muted);
+  border: 1px solid var(--border);
+  color: var(--text);
+  border-bottom-left-radius: 4px;
+}
+
+.agent-chips {
+  padding: 0.45rem 0.9rem;
+  display: flex;
+  gap: 0.4rem;
+  overflow-x: auto;
+  border-top: 1px solid var(--border);
+}
+
+.agent-chip {
+  flex-shrink: 0;
+  border: 1px solid var(--border-strong);
+  background: var(--surface-muted);
+  color: var(--text-secondary);
+  border-radius: 999px;
+  padding: 0.25rem 0.65rem;
+  font-size: 0.74rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.agent-chip:hover {
+  background: var(--surface-hover);
+  color: var(--text);
+}
+
+.agent-input-bar {
+  padding: 0.65rem 0.85rem;
+  border-top: 1px solid var(--border);
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
