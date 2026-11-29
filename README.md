@@ -7,6 +7,7 @@ An interactive web application that connects to the **Adamas University Student 
 ## Key Features
 
 - **Live Adamas University UMS Sign-In:**
+- **Same‑Day Quick Logger:** Buttons to +1 Attended / +1 Missed and a Re‑sync UMS action directly from the Upcoming Days simulator.
   - Sign in with your full registration number and UMS password.
   - A local Node/Express proxy (`server.js`) handles the Laravel CSRF token and session cookies, fetches your dashboard and attendance tables, and loads every subject listed under your name.
   - Includes a **Sample Demo (`2023BCS0142`)** mode so anyone can explore the calculator without university credentials.
